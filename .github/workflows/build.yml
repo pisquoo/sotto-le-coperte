@@ -1,0 +1,56 @@
+name: Crea app iPhone
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila per iPhone
+        run: |
+          set -o pipefail
+          APP=out/Payload/Coperte.app
+          mkdir -p "$APP"
+          xcrun --sdk iphoneos swiftc -target arm64-apple-ios26.1 -swift-version 5 -O -wmo \
+            -parse-as-library -module-name Coperte App/*.swift -o "$APP/Coperte" 2>&1 | tee build.log
+          cp Risorse/* "$APP/"
+          plutil -lint "$APP/Info.plist"
+          plutil -convert binary1 "$APP/Info.plist"
+          (cd out && zip -qr ../SottoLeCoperte.ipa Payload)
+      - name: Mostra errori
+        if: failure()
+        run: grep -A4 "error:" build.log >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SottoLeCoperte
+          path: SottoLeCoperte.ipa
+          if-no-files-found: error
+      - name: Prova di avvio nel simulatore
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          APP=sim/Coperte.app
+          mkdir -p "$APP"
+          xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios26.1-simulator -swift-version 5 -wmo \
+            -parse-as-library -module-name Coperte App/*.swift -o "$APP/Coperte"
+          cp Risorse/* "$APP/"
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$APP/Info.plist"
+          plutil -replace DTPlatformName -string iphonesimulator "$APP/Info.plist"
+          codesign -s - "$APP"
+          xcrun simctl boot "iPhone 17"
+          xcrun simctl bootstatus "iPhone 17"
+          xcrun simctl install booted "$APP"
+          xcrun simctl launch booted it.sonno.sottolecoperte
+          sleep 10
+          xcrun simctl io booted screenshot schermata.png
+          xcrun simctl spawn booted launchctl list | grep it.sonno.sottolecoperte
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schermata
+          path: schermata.png
+          if-no-files-found: ignore
