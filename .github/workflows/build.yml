@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -26,7 +30,7 @@ jobs:
         run: grep -A4 "error:" build.log >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         with:
-          name: SottoLeCoperte
+          name: SottoLeCoperte-${{ matrix.mac }}
           path: SottoLeCoperte.ipa
           if-no-files-found: error
       - name: Prova di avvio nel simulatore
@@ -35,7 +39,7 @@ jobs:
         run: |
           APP=sim/Coperte.app
           mkdir -p "$APP"
-          xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios26.1-simulator -swift-version 5 -wmo \
+          xcrun --sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios26.1-simulator" -swift-version 5 -wmo \
             -parse-as-library -module-name Coperte App/*.swift -o "$APP/Coperte"
           cp Risorse/* "$APP/"
           plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$APP/Info.plist"
@@ -51,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: schermata
+          name: schermata-${{ matrix.mac }}
           path: schermata.png
           if-no-files-found: ignore
