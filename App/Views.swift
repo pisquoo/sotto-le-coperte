@@ -18,9 +18,15 @@ func hours(_ minutes: Int) -> String { "\(minutes / 60)h \(String(format: "%02d"
 
 struct RootView: View {
     @EnvironmentObject private var store: NightStore
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        if store.session != nil { NightView() } else { DayView() }
+        Group { if store.session != nil { NightView() } else { DayView() } }
+            .onChange(of: phase, initial: true) {
+                guard phase == .active else { return }
+                store.resumeSensor()
+                Task { await store.sensedAwake() }
+            }
     }
 }
 
@@ -106,7 +112,27 @@ struct DayView: View {
             if store.settings.capOn {
                 DatePicker("Entro le", selection: capDate, displayedComponents: .hourAndMinute)
             }
-            Toggle("Seconda sveglia dopo 5 minuti, se non confermi", isOn: $store.settings.recheck)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Suoneria")
+                    Spacer()
+                    Picker("Suoneria", selection: tone) {
+                        ForEach(Ringtone.allCases) { Text($0.name).tag($0) }
+                    }
+                }
+                if store.settings.tone != .system {
+                    Button(store.previewing ? "Ferma" : "Ascolta") { store.togglePreview() }
+                        .buttonStyle(.bordered)
+                    Text("Può suonare una volta sola, per circa 28 secondi. Tieni attiva la seconda sveglia, che usa il suono di sistema.")
+                        .font(.subheadline).foregroundStyle(Tint.rose)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Capisci da solo se uso il telefono", isOn: sense)
+                Text("Se lo sblocchi o lo prendi in mano mentre ti stai addormentando, la sveglia si sposta. Consuma un po' di batteria: tienilo in carica.")
+                    .font(.subheadline).foregroundStyle(Tint.rose)
+            }
+            Toggle("Seconda sveglia dopo \(store.settings.recheckMinutes) minuti, se non confermi", isOn: $store.settings.recheck)
             Button("Prova in un minuto") { Task { await store.goToBed(test: true) } }
                 .buttonStyle(.bordered).controlSize(.large)
             Text("In Impostazioni > Full immersion > Sonno, aggiungi questa app a quelle consentite, altrimenti i controlli restano muti.")
@@ -115,6 +141,14 @@ struct DayView: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Tint.deep)
+    }
+
+    private var tone: Binding<Ringtone> {
+        Binding { store.settings.tone } set: { store.stopPreview(); store.settings.ringtone = $0.rawValue }
+    }
+
+    private var sense: Binding<Bool> {
+        Binding { store.settings.senses } set: { store.settings.sense = $0 }
     }
 
     private var capDate: Binding<Date> {
@@ -227,6 +261,9 @@ struct NightView: View {
                 Text("Sei ancora sveglio? Se dormi, non fare niente.")
             } else {
                 Text("Addormentato verso le \(clock(s.asleep)).")
+            }
+            if let sensed = s.sensed {
+                Text("Alle \(clock(sensed)) hai usato il telefono, quindi ho spostato la sveglia.")
             }
             Spacer()
             if now >= s.next, now < s.asleep.addingTimeInterval(5400) {
