@@ -56,9 +56,15 @@ jobs:
           xcrun simctl bootstatus "iPhone 17"
           xcrun simctl install booted "$APP"
           mkdir -p schermate
-          for v in stanotte notte risveglio zero mattina diario regola; do
+          for v in stanotte notte conferma mattina notte mattina; do
             xcrun simctl launch --terminate-running-process booted it.sonno.sottolecoperte -schermata $v
-            sleep 12
+            for i in $(seq 20); do
+              sleep 4
+              xcrun simctl io booted screenshot schermate/$v.png
+              [ $(stat -f %z schermate/$v.png) -gt 90000 ] && break
+            done
+            sleep 3
+            echo "$v dopo $i tentativi"; ps -Ao pcpu,comm | grep Coperte.app | head -2 || true
             xcrun simctl io booted screenshot schermate/$v.png
             sips -Z 760 -s format jpeg -s formatOptions 50 schermate/$v.png --out s.jpg > /dev/null
             echo "IMG:$v:$(base64 -i s.jpg | tr -d '\n')"

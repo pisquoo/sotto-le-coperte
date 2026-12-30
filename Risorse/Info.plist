@@ -18,6 +18,7 @@
 <key>LSRequiresIPhoneOS</key><true/>
 <key>MinimumOSVersion</key><string>26.1</string>
 <key>UIDeviceFamily</key><array><integer>1</integer></array>
+<key>UIUserInterfaceStyle</key><string>Dark</string>
 <key>UILaunchScreen</key><dict/>
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict/></dict>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>

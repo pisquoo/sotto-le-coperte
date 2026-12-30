@@ -20,7 +20,7 @@ struct NightView: View {
                 }
             }
         }
-        .statusBarHidden(session.end == nil && Date() < session.alarm)
+        .statusBarHidden()
     }
 }
 

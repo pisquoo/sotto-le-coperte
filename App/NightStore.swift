@@ -348,10 +348,11 @@ final class NightStore: ObservableObject {
         let now = Date()
         func ago(_ m: Double) -> Date { now.addingTimeInterval(-m * 60) }
         settings.uniDays = [0, 2]
-        var s = Session(now: ago(name == "zero" || name == "mattina" ? 480 : 280), lag: 900, limit: nil, zero: name == "zero", test: false)
+        print("schermata \(name)")
+        var s = Session(now: ago(["zero", "sveglia", "conferma", "mattina"].contains(name) ? 480 : name == "notte" ? 0.2 : 280), lag: 900, limit: nil, zero: name == "zero" || name == "conferma", test: false)
         s.plan(now: s.bed, cycle: 90)
         switch name {
-        case "notte": session = s
+        case "notte", "sveglia", "conferma": session = s
         case "risveglio": s.awakeSince = ago(25); session = s
         case "zero":
             _ = s.confirm(ago(8)); _ = s.confirm(ago(2)); session = s
