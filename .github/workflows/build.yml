@@ -7,9 +7,11 @@ permissions:
 jobs:
   build:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Prova i calcoli
+        run: swiftc Prove/main.swift App/Logic.swift -o prova && ./prova
       - name: Prepara le suonerie
         run: |
           for f in Suonerie/*.wav; do
@@ -25,18 +27,18 @@ jobs:
           cp Risorse/* "$APP/"
           plutil -lint "$APP/Info.plist"
           plutil -convert binary1 "$APP/Info.plist"
-          (cd out && zip -qr ../SottoLeCoperte.ipa Payload)
+          (cd out && zip -qr ../Morfeo.ipa Payload)
       - name: Mostra errori
         if: failure()
         run: grep -A4 "error:" build.log >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         with:
-          name: SottoLeCoperte
-          path: SottoLeCoperte.ipa
+          name: Morfeo
+          path: Morfeo.ipa
           if-no-files-found: error
       - name: Prova di avvio nel simulatore
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 35
         run: |
           APP=sim/Coperte.app
           mkdir -p "$APP"
@@ -49,15 +51,17 @@ jobs:
           xcrun simctl boot "iPhone 17"
           xcrun simctl bootstatus "iPhone 17"
           xcrun simctl install booted "$APP"
-          xcrun simctl launch booted it.sonno.sottolecoperte
-          sleep 10
-          xcrun simctl io booted screenshot schermata.png
-          xcrun simctl spawn booted launchctl list | grep it.sonno.sottolecoperte
-          sips -Z 900 -s format jpeg -s formatOptions 45 schermata.png --out s.jpg
-          echo "IMG:$(base64 -i s.jpg | tr -d '\n')"
+          mkdir -p schermate
+          for v in stanotte notte risveglio zero mattina diario regola; do
+            xcrun simctl launch --terminate-running-process booted it.sonno.sottolecoperte -schermata $v
+            sleep 12
+            xcrun simctl io booted screenshot schermate/$v.png
+            sips -Z 760 -s format jpeg -s formatOptions 50 schermate/$v.png --out s.jpg > /dev/null
+            echo "IMG:$v:$(base64 -i s.jpg | tr -d '\n')"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: schermata
-          path: schermata.png
+          name: schermate
+          path: schermate
           if-no-files-found: ignore

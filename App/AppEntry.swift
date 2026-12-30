@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 @main
-struct SottoLeCoperteApp: App {
+struct MorfeoApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
@@ -20,11 +20,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         // Senza opzioni il pulsante lavora in background, anche a telefono bloccato.
-        let awake = UNNotificationAction(identifier: "SVEGLIO", title: "Sono ancora sveglio", options: [])
-        let up = UNNotificationAction(identifier: "IN_PIEDI", title: "Sono in piedi", options: [.foreground])
+        func category(_ id: String, _ action: String, _ title: String, open: Bool = false) -> UNNotificationCategory {
+            UNNotificationCategory(
+                identifier: id,
+                actions: [UNNotificationAction(identifier: action, title: title, options: open ? [.foreground] : [])],
+                intentIdentifiers: [], options: [])
+        }
         center.setNotificationCategories([
-            UNNotificationCategory(identifier: "CONTROLLO", actions: [awake], intentIdentifiers: [], options: []),
-            UNNotificationCategory(identifier: "MATTINA", actions: [up], intentIdentifiers: [], options: [])
+            category("CONTROLLO", "SVEGLIO", "Sono ancora sveglio"),
+            category("ZERO", "CONFERMA", "Sono sveglio"),
+            category("SPOSTATA", "ALZATO", "Mi alzo adesso", open: true)
         ])
         return true
     }
@@ -42,10 +47,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let category = response.notification.request.content.categoryIdentifier
         Task { @MainActor in
             let store = NightStore.shared
-            if category == "CONTROLLO", action != UNNotificationDismissActionIdentifier {
-                await store.answerAwake()
-            } else if category == "MATTINA", action == "IN_PIEDI" {
-                store.getUp()
+            switch category {
+            case "CONTROLLO" where action != UNNotificationDismissActionIdentifier: await store.answerAwake()
+            case "ZERO" where action != UNNotificationDismissActionIdentifier: await store.confirm()
+            case "SPOSTATA" where action == "ALZATO": await store.getUp()
+            default: break
             }
             done()
         }

@@ -3,14 +3,14 @@
 <plist version="1.0"><dict>
 <key>CFBundleDevelopmentRegion</key><string>it</string>
 <key>CFBundleLocalizations</key><array><string>it</string></array>
-<key>CFBundleDisplayName</key><string>Sotto le coperte</string>
+<key>CFBundleDisplayName</key><string>Morfeo</string>
 <key>CFBundleName</key><string>Coperte</string>
 <key>CFBundleExecutable</key><string>Coperte</string>
 <key>CFBundleIdentifier</key><string>it.sonno.sottolecoperte</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>2.0</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
 <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>
 <key>DTPlatformName</key><string>iphoneos</string>
@@ -21,5 +21,7 @@
 <key>UILaunchScreen</key><dict/>
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/><key>UISceneConfigurations</key><dict/></dict>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+<key>UIAppFonts</key><array><string>Outfit-Light.ttf</string><string>Outfit-Regular.ttf</string><string>Outfit-Medium.ttf</string><string>Outfit-SemiBold.ttf</string></array>
+<key>NSMotionUsageDescription</key><string>Serve a contare i 10 passi che spengono Zero scuse.</string>
 <key>NSAlarmKitUsageDescription</key><string>Serve per svegliarti dopo 7-8 ore di sonno, anche a telefono bloccato.</string>
 </dict></plist>
